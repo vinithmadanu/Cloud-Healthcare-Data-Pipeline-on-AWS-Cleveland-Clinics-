@@ -1,0 +1,38 @@
+{
+  "Rules": [
+    {
+      "ID": "raw-archive-then-expire",
+      "Filter": { "Prefix": "raw/" },
+      "Status": "Enabled",
+      "Transitions": [
+        { "Days": 30, "StorageClass": "STANDARD_IA" },
+        { "Days": 90, "StorageClass": "GLACIER_IR" }
+      ],
+      "Expiration": { "Days": 365 }
+    },
+    {
+      "ID": "curated-to-ia",
+      "Filter": { "Prefix": "curated/" },
+      "Status": "Enabled",
+      "Transitions": [ { "Days": 60, "StorageClass": "STANDARD_IA" } ]
+    },
+    {
+      "ID": "expire-athena-results",
+      "Filter": { "Prefix": "athena-results/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 7 }
+    },
+    {
+      "ID": "expire-reports",
+      "Filter": { "Prefix": "reports/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 90 }
+    },
+    {
+      "ID": "abort-incomplete-uploads",
+      "Filter": {},
+      "Status": "Enabled",
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+    }
+  ]
+}

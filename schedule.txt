@@ -1,0 +1,7 @@
+Schedule name:   cc-daily-report-9am
+Type:            Recurring, cron-based
+Cron expression: cron(0 9 * * ? *)
+Time zone:       America/Chicago
+Target:          AWS Lambda Invoke -> cc-daily-report
+Payload:         (none)
+State:           Enabled

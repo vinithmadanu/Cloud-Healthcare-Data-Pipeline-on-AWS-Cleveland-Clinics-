@@ -1,0 +1,132 @@
+-- Amazon Redshift: staging tables (exact copy of the curated Parquet files) and a
+-- star-schema warehouse tuned for the reporting queries.
+--
+-- Physical design choices
+--   * Dimensions are small (<25k rows) -> DISTSTYLE ALL: a full copy on every node,
+--     so joins to them never move data across the network.
+--   * Facts -> DISTKEY(patient_id): fact-to-fact joins by patient (patient journeys,
+--     billing vs. visits) stay on one node. SORTKEY on the event date so date-range
+--     filters (the daily report) skip blocks via zone maps.
+--   * PRIMARY/FOREIGN KEYs are informational in Redshift (not enforced) but help the planner.
+--   * ENCODE AUTO lets Redshift pick column compression.
+
+CREATE SCHEMA IF NOT EXISTS staging;
+CREATE SCHEMA IF NOT EXISTS dw;
+
+-- ------------------------------------------------------------------ staging
+-- Column ORDER must match the Parquet files: COPY ... FORMAT PARQUET maps by position.
+DROP TABLE IF EXISTS staging.branches;
+CREATE TABLE staging.branches (
+    branch_id VARCHAR(10), location VARCHAR(100), ot_available BOOLEAN,
+    inhouse_anesthetician BOOLEAN, num_operation_theatres INTEGER, inhouse_pharmacy BOOLEAN,
+    inhouse_nutritionist BOOLEAN, inpatient_rooms INTEGER, luxury_suite_rooms BOOLEAN,
+    prayer_room BOOLEAN, kids_play_area BOOLEAN, is_inferred BOOLEAN);
+
+DROP TABLE IF EXISTS staging.doctors;
+CREATE TABLE staging.doctors (
+    doctor_id VARCHAR(12), doctor_name VARCHAR(120), specialization VARCHAR(100),
+    qualification VARCHAR(50), surgery_experience INTEGER, practicing_branch_id VARCHAR(10),
+    is_inferred BOOLEAN);
+
+DROP TABLE IF EXISTS staging.doctor_branch_visits;
+CREATE TABLE staging.doctor_branch_visits (doctor_id VARCHAR(12), branch_id VARCHAR(10));
+
+DROP TABLE IF EXISTS staging.patients;
+CREATE TABLE staging.patients (
+    patient_id VARCHAR(12), registration_date DATE, first_consultation_date DATE,
+    latest_consultation_date DATE, satisfaction_rating INTEGER, admitted BOOLEAN,
+    surgery_underwent BOOLEAN, total_visits INTEGER, is_inferred BOOLEAN);
+
+DROP TABLE IF EXISTS staging.appointments;
+CREATE TABLE staging.appointments (
+    appointment_id INTEGER, case_id BIGINT, patient_id VARCHAR(12), branch_id VARCHAR(10),
+    consultation_date DATE, requested_doctor_id VARCHAR(12), consulted_doctor_id VARCHAR(12),
+    visit_reason VARCHAR(100), diagnosis VARCHAR(100), prescribed_medication VARCHAR(100),
+    followup_required BOOLEAN, nutritionist_recommended BOOLEAN);
+
+DROP TABLE IF EXISTS staging.billing_claims;
+CREATE TABLE staging.billing_claims (
+    claim_id BIGINT, case_id BIGINT, patient_id VARCHAR(12), branch_id VARCHAR(10),
+    insurance_provider VARCHAR(100), total_bill DECIMAL(12,2), amount_covered DECIMAL(12,2),
+    out_of_pocket DECIMAL(12,2), claim_status VARCHAR(20));
+
+DROP TABLE IF EXISTS staging.lab_reports;
+CREATE TABLE staging.lab_reports (
+    report_id BIGINT, case_id BIGINT, patient_id VARCHAR(12), branch_id VARCHAR(10),
+    test_name VARCHAR(100), test_date DATE, result VARCHAR(20));
+
+DROP TABLE IF EXISTS staging.prescriptions;
+CREATE TABLE staging.prescriptions (
+    prescription_id BIGINT, patient_id VARCHAR(12), doctor_id VARCHAR(12), medication VARCHAR(100),
+    dosage VARCHAR(20), quantity INTEGER, pharmacy_available BOOLEAN, issued_date DATE);
+
+DROP TABLE IF EXISTS staging.surgeries;
+CREATE TABLE staging.surgeries (
+    surgery_case_id BIGINT, patient_id VARCHAR(12), doctor_id VARCHAR(12), branch_id VARCHAR(10),
+    surgery_type VARCHAR(100), surgery_date DATE, anesthesia_type VARCHAR(20), outcome VARCHAR(20),
+    duration_hours DOUBLE PRECISION, recovery_days INTEGER);
+
+-- ---------------------------------------------------------------- warehouse
+DROP TABLE IF EXISTS dw.fact_appointment, dw.fact_billing_claim, dw.fact_lab_report,
+                     dw.fact_prescription, dw.fact_surgery,
+                     dw.dim_branch, dw.dim_doctor, dw.dim_patient;
+
+CREATE TABLE dw.dim_branch (
+    branch_id VARCHAR(10) PRIMARY KEY, location VARCHAR(100), ot_available BOOLEAN,
+    num_operation_theatres INTEGER, inpatient_rooms INTEGER, inhouse_pharmacy BOOLEAN,
+    inhouse_nutritionist BOOLEAN, is_inferred BOOLEAN
+) DISTSTYLE ALL;
+
+CREATE TABLE dw.dim_doctor (
+    doctor_id VARCHAR(12) PRIMARY KEY, doctor_name VARCHAR(120), specialization VARCHAR(100),
+    qualification VARCHAR(50), surgery_experience INTEGER, practicing_branch_id VARCHAR(10),
+    is_inferred BOOLEAN
+) DISTSTYLE ALL;
+
+CREATE TABLE dw.dim_patient (
+    patient_id VARCHAR(12) PRIMARY KEY, registration_date DATE, first_consultation_date DATE,
+    latest_consultation_date DATE, satisfaction_rating INTEGER, admitted BOOLEAN,
+    surgery_underwent BOOLEAN, total_visits INTEGER, is_inferred BOOLEAN
+) DISTSTYLE ALL;
+
+CREATE TABLE dw.fact_appointment (
+    appointment_id INTEGER PRIMARY KEY, case_id BIGINT,
+    patient_id VARCHAR(12) REFERENCES dw.dim_patient(patient_id),
+    branch_id VARCHAR(10) REFERENCES dw.dim_branch(branch_id),
+    consultation_date DATE NOT NULL,
+    requested_doctor_id VARCHAR(12), consulted_doctor_id VARCHAR(12) REFERENCES dw.dim_doctor(doctor_id),
+    visit_reason VARCHAR(100), diagnosis VARCHAR(100), prescribed_medication VARCHAR(100),
+    followup_required BOOLEAN, nutritionist_recommended BOOLEAN
+) DISTKEY(patient_id) SORTKEY(consultation_date);
+
+CREATE TABLE dw.fact_billing_claim (
+    claim_id BIGINT PRIMARY KEY, case_id BIGINT,
+    patient_id VARCHAR(12) REFERENCES dw.dim_patient(patient_id),
+    branch_id VARCHAR(10) REFERENCES dw.dim_branch(branch_id),
+    insurance_provider VARCHAR(100), total_bill DECIMAL(12,2), amount_covered DECIMAL(12,2),
+    out_of_pocket DECIMAL(12,2), claim_status VARCHAR(20)
+) DISTKEY(patient_id) SORTKEY(claim_status, insurance_provider);
+
+CREATE TABLE dw.fact_lab_report (
+    report_id BIGINT PRIMARY KEY, case_id BIGINT,
+    patient_id VARCHAR(12) REFERENCES dw.dim_patient(patient_id),
+    branch_id VARCHAR(10) REFERENCES dw.dim_branch(branch_id),
+    test_name VARCHAR(100), test_date DATE, result VARCHAR(20)
+) DISTKEY(patient_id) SORTKEY(test_date);
+
+CREATE TABLE dw.fact_prescription (
+    prescription_id BIGINT PRIMARY KEY,
+    patient_id VARCHAR(12) REFERENCES dw.dim_patient(patient_id),
+    doctor_id VARCHAR(12) REFERENCES dw.dim_doctor(doctor_id),
+    medication VARCHAR(100), dosage VARCHAR(20), quantity INTEGER, pharmacy_available BOOLEAN,
+    issued_date DATE
+) DISTKEY(patient_id) SORTKEY(issued_date);
+
+CREATE TABLE dw.fact_surgery (
+    surgery_case_id BIGINT PRIMARY KEY,
+    patient_id VARCHAR(12) REFERENCES dw.dim_patient(patient_id),
+    doctor_id VARCHAR(12) REFERENCES dw.dim_doctor(doctor_id),
+    branch_id VARCHAR(10) REFERENCES dw.dim_branch(branch_id),
+    surgery_type VARCHAR(100), surgery_date DATE, anesthesia_type VARCHAR(20), outcome VARCHAR(20),
+    duration_hours DECIMAL(5,2), recovery_days INTEGER
+) DISTKEY(patient_id) SORTKEY(surgery_date);

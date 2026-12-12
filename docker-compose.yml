@@ -1,0 +1,14 @@
+# Run my pipeline locally with one command:
+#   docker compose up --build
+# The clean tables and the daily report appear in the output/ folder next to this file.
+services:
+  pipeline:
+    build: .
+    image: cleveland-clinics-pipeline
+    container_name: cleveland-clinics-pipeline
+    environment:
+      DATA_FOLDER: /app/data
+      OUTPUT_FOLDER: /app/output
+    volumes:
+      - ./data:/app/data:ro        # the 8 raw CSV files (read only)
+      - ./output:/app/output       # results: curated/ tables and reports/<date>/

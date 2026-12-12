@@ -1,0 +1,255 @@
+{
+  "report_date": "2023-12-28",
+  "generated_at": "2026-11-18T04:14:58+00:00",
+  "visits": {
+    "visits": "9",
+    "unique_patients": "9",
+    "followups_required": "5",
+    "nutritionist_referrals": "3"
+  },
+  "visits_by_location": [
+    {
+      "location": "Medina",
+      "visits": "4"
+    },
+    {
+      "location": "Franklin",
+      "visits": "2"
+    },
+    {
+      "location": "Unknown",
+      "visits": "1"
+    },
+    {
+      "location": "Cuyahoga",
+      "visits": "1"
+    },
+    {
+      "location": "Strongsville",
+      "visits": "1"
+    }
+  ],
+  "visits_trend_30d": [
+    {
+      "day": "2023-12-01",
+      "visits": "10"
+    },
+    {
+      "day": "2023-12-02",
+      "visits": "10"
+    },
+    {
+      "day": "2023-12-03",
+      "visits": "10"
+    },
+    {
+      "day": "2023-12-04",
+      "visits": "5"
+    },
+    {
+      "day": "2023-12-05",
+      "visits": "9"
+    },
+    {
+      "day": "2023-12-06",
+      "visits": "14"
+    },
+    {
+      "day": "2023-12-07",
+      "visits": "6"
+    },
+    {
+      "day": "2023-12-08",
+      "visits": "7"
+    },
+    {
+      "day": "2023-12-09",
+      "visits": "15"
+    },
+    {
+      "day": "2023-12-10",
+      "visits": "5"
+    },
+    {
+      "day": "2023-12-11",
+      "visits": "11"
+    },
+    {
+      "day": "2023-12-12",
+      "visits": "9"
+    },
+    {
+      "day": "2023-12-13",
+      "visits": "12"
+    },
+    {
+      "day": "2023-12-14",
+      "visits": "11"
+    },
+    {
+      "day": "2023-12-15",
+      "visits": "11"
+    },
+    {
+      "day": "2023-12-16",
+      "visits": "9"
+    },
+    {
+      "day": "2023-12-17",
+      "visits": "7"
+    },
+    {
+      "day": "2023-12-18",
+      "visits": "11"
+    },
+    {
+      "day": "2023-12-19",
+      "visits": "9"
+    },
+    {
+      "day": "2023-12-20",
+      "visits": "15"
+    },
+    {
+      "day": "2023-12-21",
+      "visits": "8"
+    },
+    {
+      "day": "2023-12-22",
+      "visits": "10"
+    },
+    {
+      "day": "2023-12-23",
+      "visits": "15"
+    },
+    {
+      "day": "2023-12-24",
+      "visits": "11"
+    },
+    {
+      "day": "2023-12-25",
+      "visits": "11"
+    },
+    {
+      "day": "2023-12-26",
+      "visits": "5"
+    },
+    {
+      "day": "2023-12-27",
+      "visits": "8"
+    },
+    {
+      "day": "2023-12-28",
+      "visits": "9"
+    }
+  ],
+  "top_diagnoses_day": [
+    {
+      "diagnosis": "Migraine",
+      "cases": "3"
+    },
+    {
+      "diagnosis": "Viral Infection",
+      "cases": "3"
+    },
+    {
+      "diagnosis": "Arthritis",
+      "cases": "2"
+    },
+    {
+      "diagnosis": "Angina",
+      "cases": "1"
+    }
+  ],
+  "top_diagnoses_30d": [
+    {
+      "diagnosis": "Arthritis",
+      "cases": "32",
+      "share_pct": "11.7"
+    },
+    {
+      "diagnosis": "Migraine",
+      "cases": "30",
+      "share_pct": "11.0"
+    },
+    {
+      "diagnosis": "Asthma",
+      "cases": "29",
+      "share_pct": "10.6"
+    },
+    {
+      "diagnosis": "Bronchitis",
+      "cases": "29",
+      "share_pct": "10.6"
+    },
+    {
+      "diagnosis": "Viral Infection",
+      "cases": "28",
+      "share_pct": "10.3"
+    },
+    {
+      "diagnosis": "Vertigo",
+      "cases": "28",
+      "share_pct": "10.3"
+    },
+    {
+      "diagnosis": "Sciatica",
+      "cases": "27",
+      "share_pct": "9.9"
+    },
+    {
+      "diagnosis": "Gastritis",
+      "cases": "27",
+      "share_pct": "9.9"
+    },
+    {
+      "diagnosis": "Dermatitis",
+      "cases": "25",
+      "share_pct": "9.2"
+    },
+    {
+      "diagnosis": "Angina",
+      "cases": "18",
+      "share_pct": "6.6"
+    }
+  ],
+  "revenue_totals": {
+    "claims": "5000",
+    "total_billed": "128137627.30",
+    "insurance_covered": "76698225.54",
+    "out_of_pocket": "51439401.76",
+    "approved_billed": "43767305.10"
+  },
+  "revenue_by_insurer": [
+    {
+      "insurance_provider": "Cigna",
+      "claims": "1036",
+      "total_billed": "26211405.94",
+      "approval_rate_pct": "34.7"
+    },
+    {
+      "insurance_provider": "UnitedHealthcare",
+      "claims": "1040",
+      "total_billed": "26018162.02",
+      "approval_rate_pct": "32.8"
+    },
+    {
+      "insurance_provider": "Medicare",
+      "claims": "979",
+      "total_billed": "25659947.12",
+      "approval_rate_pct": "33.6"
+    },
+    {
+      "insurance_provider": "Aetna",
+      "claims": "963",
+      "total_billed": "25591805.68",
+      "approval_rate_pct": "34.3"
+    },
+    {
+      "insurance_provider": "Blue Cross Blue Shield",
+      "claims": "982",
+      "total_billed": "24656306.54",
+      "approval_rate_pct": "35.5"
+    }
+  ]
+}

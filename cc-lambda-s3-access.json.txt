@@ -1,0 +1,26 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListBucket",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": "arn:aws:s3:::s3-cleveland-clinics-data-2026"
+    },
+    {
+      "Sid": "ReadCurated",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": "arn:aws:s3:::s3-cleveland-clinics-data-2026/curated/*"
+    },
+    {
+      "Sid": "WriteResultsAndReports",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"],
+      "Resource": [
+        "arn:aws:s3:::s3-cleveland-clinics-data-2026/athena-results/*",
+        "arn:aws:s3:::s3-cleveland-clinics-data-2026/reports/*"
+      ]
+    }
+  ]
+}

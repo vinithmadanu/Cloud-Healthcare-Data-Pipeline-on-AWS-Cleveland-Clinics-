@@ -1,0 +1,104 @@
+# The AWS resources I built by hand in the AWS console for the Cleveland Clinics pipeline.
+# This file is a record of the setup (what exists and how it's configured), not a deployment template.
+# Region: us-east-2 (Ohio). Author: Vinith Xavier Madanu.
+
+region: us-east-2
+
+s3:
+  bucket: s3-cleveland-clinics-data-2026
+  folders:
+    raw/<table>/: the 8 original CSV files, one folder per table
+    curated/: clean Parquet tables written by the Glue job
+    athena-results/: Athena query results
+    reports/: daily reports written by the Lambda function
+    scripts/: the Glue job script
+  lifecycle_rules:                     # full JSON in 2_code/1_s3/lifecycle_rules.json.txt
+    - name: raw-archive-then-expire
+      prefix: raw/
+      to_standard_ia_after_days: 30
+      to_glacier_instant_retrieval_after_days: 90
+      expire_after_days: 365
+    - name: curated-to-ia
+      prefix: curated/
+      to_standard_ia_after_days: 60
+    - name: expire-athena-results
+      prefix: athena-results/
+      expire_after_days: 7
+    - name: expire-reports
+      prefix: reports/
+      expire_after_days: 90
+    - name: abort-incomplete-uploads
+      abort_incomplete_multipart_upload_after_days: 1
+
+iam_roles:
+  cc-glue-roles:
+    used_by: AWS Glue (crawler and ETL job)
+    policies: [AWSGlueServiceRole, cc-glue-s3-access]       # 2_code/2_iam/cc-glue-s3-access.json.txt
+  cc-report-lambda-role:
+    used_by: AWS Lambda (cc-daily-report)
+    policies: [AWSLambdaBasicExecutionRole, AmazonAthenaFullAccess, cc-lambda-s3-access]
+
+glue:
+  database: cleveland_clinics
+  classifier:
+    name: cc-csv-with-headers
+    type: csv
+    header: has_headings
+  crawler:
+    name: cc-raw-crawler
+    source: s3://s3-cleveland-clinics-data-2026/raw/
+    table_prefix: raw_
+    tables_created: 8
+  etl_job:
+    name: cc-curated-etl
+    script: 2_code/3_glue/glue_etl_job.py
+    glue_version: "5.0"
+    worker_type: G.1X
+    number_of_workers: 2
+    timeout_minutes: 15
+    parameters:
+      --DATABASE: cleveland_clinics
+      --TABLE_PREFIX: raw_
+      --CURATED_PATH: s3://s3-cleveland-clinics-data-2026/curated/
+    last_run: {date: 2026-11-14, duration: 1 min 39 s, status: Succeeded}
+    output_tables: {branches: 426, doctors: 24699, doctor_branch_visits: 384, patients: 19207,
+                    appointments: 12000, billing_claims: 5000, lab_reports: 7500,
+                    prescriptions: 9000, surgeries: 1500}
+
+redshift_serverless:
+  namespace: cleveland-clinics-ns
+  workgroup: cleveland-clinics
+  base_capacity_rpu: 8
+  usage_limit: 8 RPU-hours per day
+  scripts:
+    - 2_code/4_redshift/1_create_tables.sql
+    - 2_code/4_redshift/2_load_from_s3.sql
+    - 2_code/4_redshift/3_analytics.sql
+  fact_row_counts: {fact_appointment: 12000, fact_billing_claim: 5000, fact_lab_report: 7500,
+                    fact_prescription: 9000, fact_surgery: 1500}
+  status: deleted after the queries were run, to avoid charges
+
+athena:
+  workgroup: cleveland-clinics
+  results_location: s3://s3-cleveland-clinics-data-2026/athena-results/
+
+lambda:
+  name: cc-daily-report
+  script: 2_code/5_lambda/lambda_function.py
+  runtime: python3.12
+  memory_mb: 128
+  timeout: 2 min
+  role: cc-report-lambda-role
+  environment:
+    REPORT_BUCKET: s3-cleveland-clinics-data-2026
+    ATHENA_WORKGROUP: cleveland-clinics
+    REPORT_DATE_MODE: latest
+  output: s3://s3-cleveland-clinics-data-2026/reports/<date>/daily_report.html and daily_report.json
+
+eventbridge_scheduler:
+  name: cc-daily-report-9am
+  schedule: cron(0 9 * * ? *)
+  time_zone: America/Chicago
+  target: Lambda cc-daily-report
+  state: Enabled
+  verified: 2026-11-17 09:00:35 America/Chicago (report written by the schedule)
